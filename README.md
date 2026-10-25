@@ -1,48 +1,48 @@
 # Studio Scheduler API
 
-Backend de la aplicación de gestión para estudio de Pilates.
+Backend for the Pilates studio management application.
 
-Construido con **NestJS**, **TypeScript** y **PostgreSQL**.
+Built with **NestJS**, **TypeScript**, and **PostgreSQL**.
 
-## Requisitos
+## Requirements
 
 - Node.js
 - pnpm
 - Docker
 - Docker Compose
 
-## Instalación
+## Installation
 
 ```bash
 pnpm install
 ```
 
-## Ejecutar backend
+## Run the backend
 
 ```bash
 pnpm run start:dev
 ```
 
-Por defecto:
+By default:
 
 ```text
 http://localhost:3000
 ```
 
-## PostgreSQL local
+## Local PostgreSQL
 
-El proyecto utiliza dos bases PostgreSQL separadas:
+The project uses two separate PostgreSQL databases:
 
-| Entorno | Servicio | Puerto | Base |
+| Environment | Service | Port | Database |
 |---|---|---:|---|
-| Desarrollo | `db` | `5432` | `studio_scheduler_dev_db` |
+| Development | `db` | `5432` | `studio_scheduler_dev_db` |
 | Testing | `db_test` | `5433` | `studio_scheduler_test_db` |
 
-La base de desarrollo utiliza un volumen persistente.
+The development database uses a persistent Docker volume.
 
-La base de testing está aislada de desarrollo.
+The test database is isolated from development.
 
-## Variables de entorno
+## Environment variables
 
 ### `.env`
 
@@ -62,55 +62,55 @@ POSTGRES_PASSWORD=postgres_test
 POSTGRES_DB=studio_scheduler_test_db
 ```
 
-Estos archivos no deben subirse al repositorio.
+These files must not be committed to the repository.
 
 ## Docker
 
-Levantar las bases:
+Start the databases:
 
 ```bash
 docker compose up -d
 ```
 
-Verificar estado:
+Check container status:
 
 ```bash
 docker compose ps
 ```
 
-Ambos servicios deben aparecer como `healthy`.
+Both services should appear as `healthy`.
 
-Ver logs de desarrollo:
+Development database logs:
 
 ```bash
 docker compose logs -f db
 ```
 
-Ver logs de testing:
+Test database logs:
 
 ```bash
 docker compose logs -f db_test
 ```
 
-Reiniciar desarrollo:
+Restart the development database:
 
 ```bash
 docker compose restart db
 ```
 
-Detener los contenedores:
+Stop the containers:
 
 ```bash
 docker compose down
 ```
 
-`docker compose down` conserva los datos de desarrollo.
+`docker compose down` preserves the development database volume.
 
-> `docker compose down -v` también elimina los volúmenes y borra los datos persistidos.
+> `docker compose down -v` also removes Docker volumes and deletes persisted data.
 
-## Acceder a PostgreSQL
+## Access PostgreSQL
 
-### Desarrollo
+### Development
 
 ```bash
 docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db
@@ -122,9 +122,9 @@ docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db
 docker compose exec db_test psql -U postgres_test -d studio_scheduler_test_db
 ```
 
-## Verificar persistencia
+## Verify persistence
 
-Crear una tabla de prueba:
+Create a test table:
 
 ```sql
 CREATE TABLE persistence_test (
@@ -133,35 +133,35 @@ CREATE TABLE persistence_test (
 );
 ```
 
-Insertar un dato:
+Insert a record:
 
 ```sql
 INSERT INTO persistence_test (name)
-VALUES ('prueba persistencia');
+VALUES ('persistence test');
 ```
 
-Verificar:
+Verify the record:
 
 ```sql
 SELECT * FROM persistence_test;
 ```
 
-Después:
+Then restart the containers:
 
 ```bash
 docker compose down
 docker compose up -d
 ```
 
-Volver a consultar:
+Check the data again:
 
 ```bash
 docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db -c "SELECT * FROM persistence_test;"
 ```
 
-Si el registro continúa existiendo, el volumen de desarrollo está funcionando correctamente.
+If the record still exists, the development volume is working correctly.
 
-## Comandos del proyecto
+## Project commands
 
 ```bash
 pnpm run start:dev
@@ -170,4 +170,4 @@ pnpm run lint
 pnpm run test
 ```
 
-La configuración completa de tests de integración con PostgreSQL se realizará en un ticket posterior.
+The complete PostgreSQL integration testing setup will be implemented in a later ticket.
