@@ -1,98 +1,173 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Studio Scheduler API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend for the Pilates studio management application.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Built with **NestJS**, **TypeScript**, and **PostgreSQL**.
 
-## Description
+## Requirements
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Node.js
+- pnpm
+- Docker
+- Docker Compose
 
-## Project setup
+## Installation
 
 ```bash
-$ pnpm install
+pnpm install
 ```
 
-## Compile and run the project
+## Run the backend
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm run start:dev
 ```
 
-## Run tests
+By default:
+
+```text
+http://localhost:3000
+```
+
+## Local PostgreSQL
+
+The project uses two separate PostgreSQL databases:
+
+| Environment | Service | Port | Database |
+|---|---|---:|---|
+| Development | `db` | `5432` | `studio_scheduler_dev_db` |
+| Testing | `db_test` | `5433` | `studio_scheduler_test_db` |
+
+The development database uses a persistent Docker volume.
+
+The test database is isolated from development.
+
+## Environment variables
+
+### `.env`
+
+```env
+PORT=3000
+
+POSTGRES_USER=postgres_dev
+POSTGRES_PASSWORD=postgres_dev
+POSTGRES_DB=studio_scheduler_dev_db
+```
+
+### `.env.test`
+
+```env
+POSTGRES_USER=postgres_test
+POSTGRES_PASSWORD=postgres_test
+POSTGRES_DB=studio_scheduler_test_db
+```
+
+These files must not be committed to the repository.
+
+## Docker
+
+Start the databases:
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+docker compose up -d
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Check container status:
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+docker compose ps
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Both services should appear as `healthy`.
 
-## Resources
+Development database logs:
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+docker compose logs -f db
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Test database logs:
 
-## Support
+```bash
+docker compose logs -f db_test
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Restart the development database:
 
-## Stay in touch
+```bash
+docker compose restart db
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Stop the containers:
 
-## License
+```bash
+docker compose down
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+`docker compose down` preserves the development database volume.
+
+> `docker compose down -v` also removes Docker volumes and deletes persisted data.
+
+## Access PostgreSQL
+
+### Development
+
+```bash
+docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db
+```
+
+### Testing
+
+```bash
+docker compose exec db_test psql -U postgres_test -d studio_scheduler_test_db
+```
+
+## Verify persistence
+
+Create a test table:
+
+```sql
+CREATE TABLE persistence_test (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) NOT NULL
+);
+```
+
+Insert a record:
+
+```sql
+INSERT INTO persistence_test (name)
+VALUES ('persistence test');
+```
+
+Verify the record:
+
+```sql
+SELECT * FROM persistence_test;
+```
+
+Then restart the containers:
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+Check the data again:
+
+```bash
+docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db -c "SELECT * FROM persistence_test;"
+```
+
+If the record still exists, the development volume is working correctly.
+
+## Project commands
+
+```bash
+pnpm run start:dev
+pnpm run build
+pnpm run lint
+pnpm run test
+```
+
+The complete PostgreSQL integration testing setup will be implemented in a later ticket.
