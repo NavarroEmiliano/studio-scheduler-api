@@ -1,15 +1,14 @@
 # Studio Scheduler API
 
-Backend for the Pilates studio management application.
+Backend for a fitness business management application, initially developed for a Pilates studio.
 
-Built with **NestJS**, **TypeScript**, and **PostgreSQL**.
+Built with **NestJS**, **TypeScript**, **TypeORM**, and **PostgreSQL**.
 
 ## Requirements
 
-- Node.js
+- Node.js (project currently developed with Node.js 24)
 - pnpm
-- Docker
-- Docker Compose
+- Docker and Docker Compose
 
 ## Installation
 
@@ -17,157 +16,221 @@ Built with **NestJS**, **TypeScript**, and **PostgreSQL**.
 pnpm install
 ```
 
-## Run the backend
+Copy the environment templates and replace `change_me` with your own local passwords:
 
 ```bash
-pnpm run start:dev
+cp .env.example .env
+cp .env.test.example .env.test
 ```
 
-By default:
-
-```text
-http://localhost:3000
-```
-
-## Local PostgreSQL
-
-The project uses two separate PostgreSQL databases:
-
-| Environment | Service | Port | Database |
-|---|---|---:|---|
-| Development | `db` | `5432` | `studio_scheduler_dev_db` |
-| Testing | `db_test` | `5433` | `studio_scheduler_test_db` |
-
-The development database uses a persistent Docker volume.
-
-The test database is isolated from development.
+The example files are committed to Git; `.env` and `.env.test` must **not** be committed.
 
 ## Environment variables
 
-### `.env`
+### Development — `.env`
 
-```env
+```dotenv
+NODE_ENV=development
 PORT=3000
 
+# PostgreSQL container initialization (Docker Compose)
 POSTGRES_USER=postgres_dev
-POSTGRES_PASSWORD=postgres_dev
+POSTGRES_PASSWORD=change_me
 POSTGRES_DB=studio_scheduler_dev_db
+
+# TypeORM connection from the host machine
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres_dev
+DB_PASSWORD=change_me
+DB_NAME=studio_scheduler_dev_db
 ```
 
-### `.env.test`
+### Testing — `.env.test`
 
-```env
+```dotenv
+# PostgreSQL container initialization (Docker Compose)
 POSTGRES_USER=postgres_test
-POSTGRES_PASSWORD=postgres_test
+POSTGRES_PASSWORD=change_me
 POSTGRES_DB=studio_scheduler_test_db
+
+# TypeORM connection from the host machine
+DB_HOST=localhost
+DB_PORT=5433
+DB_USER=postgres_test
+DB_PASSWORD=change_me
+DB_NAME=studio_scheduler_test_db
 ```
 
-These files must not be committed to the repository.
+`POSTGRES_*` variables initialize the Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. Each database's `POSTGRES_PASSWORD` and `DB_PASSWORD` must match. `NODE_ENV=test` is set by the test command, rather than inside `.env.test`.
 
-## Docker
+Environment variables that already exist in the shell can take precedence over those loaded from an `.env` file. **Check the effective host, port, and database name before running any migration.**
 
-Start the databases:
+## Local PostgreSQL
+
+Two independent PostgreSQL services are defined in Docker Compose:
+
+| Environment | Service | Host port | Database | Persistence |
+| --- | --- | ---: | --- | --- |
+| Development | `db` | `5432` | `studio_scheduler_dev_db` | Docker volume |
+| Testing | `db_test` | `5433` | `studio_scheduler_test_db` | No persistent volume |
+
+Start both databases:
 
 ```bash
 docker compose up -d
 ```
 
-Check container status:
+Check container health:
 
 ```bash
 docker compose ps
 ```
 
-Both services should appear as `healthy`.
+Both services should report `healthy` once initialized.
 
-Development database logs:
+View logs:
 
 ```bash
 docker compose logs -f db
-```
-
-Test database logs:
-
-```bash
 docker compose logs -f db_test
 ```
 
-Restart the development database:
+Restart development PostgreSQL:
 
 ```bash
 docker compose restart db
 ```
 
-Stop the containers:
+Stop both containers:
 
 ```bash
 docker compose down
 ```
 
-`docker compose down` preserves the development database volume.
+`docker compose down` preserves the development database's named volume. **Warning:** `docker compose down -v` removes Compose-managed volumes, including persisted database data.
 
-> `docker compose down -v` also removes Docker volumes and deletes persisted data.
+## Run the backend
+
+With PostgreSQL running:
+
+```bash
+pnpm start:dev
+```
+
+By default, the API listens at `http://localhost:3000`.
+
+The application reads `.env` in development. Its TypeORM integration uses `ConfigModule`/`ConfigService` with `synchronize: false` and `migrationsRun: false`: schema changes are **not applied automatically** when the API starts.
+
+## TypeORM migrations
+
+Migration files are versioned in `src/migrations/`. TypeScript compilation produces JavaScript files in `dist/migrations/`. The TypeORM CLI uses the compiled DataSource at `dist/config/data-source.js` (`-d` selects the DataSource, **not** the migrations directory).
+
+The same migration files apply to development, testing, staging, and production databases; each database maintains its own migration history.
+
+### Commands
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm migration:create` | Create a blank migration (`src/migrations/SchemaUpdate` with a timestamp) |
+| `pnpm migration:generate` | Generate a migration from entity/schema differences |
+| `pnpm migration:show` | List applied (`[X]`) and pending (`[ ]`) migrations |
+| `pnpm migration:run` | Apply pending migrations |
+| `pnpm migration:revert` | Revert the most recently applied migration |
+
+The current `show`, `generate`, `run`, and `revert` scripts run `pnpm build` before invoking TypeORM with `-d ./dist/config/data-source.js`. `migration:create` does not need the DataSource or a database connection.
+
+`migration:generate` needs entities registered in the DataSource. If there are no entity/schema differences, it may generate no file. Use `migration:create` to author a migration manually.
+
+### Select development or test
+
+These examples use **Git Bash**, which supports inline environment variables:
+
+```bash
+# Development
+NODE_ENV=development pnpm migration:show
+
+# Test
+NODE_ENV=test pnpm migration:show
+```
+
+For PowerShell, use `$env:NODE_ENV = 'test'` before running the command (and reset it when finished).
+
+**Safety:** Before `migration:run` or `migration:revert`, verify the selected database. TEST must target `localhost:5433` / `studio_scheduler_test_db`, and DEV must target `localhost:5432` / `studio_scheduler_dev_db`. Do not run a destructive command based on `NODE_ENV` alone without verifying the effective connection configuration.
+
+### Apply migrations to a fresh database
+
+1. Start PostgreSQL with `docker compose up -d`.
+2. Choose the intended environment and verify its connection settings.
+3. Run `NODE_ENV=test pnpm migration:show` to inspect pending migrations (substitute `development` as needed).
+4. Run `NODE_ENV=test pnpm migration:run` to apply pending migrations.
+5. Run `NODE_ENV=test pnpm migration:show` again to verify the result.
+
+Re-running `migration:run` does not reapply migrations already recorded in the selected database's migration history.
+
+### Manual migration behavior
+
+A migration's `up()` applies a schema change; `down()` reverses it. Use `migration:revert` only when rollback is safe for the data involved. Migrations are executed explicitly, not on application startup.
+
+**Deployment note:** production and staging should obtain credentials from the deployment environment or a secrets manager, not local `.env` files. Before using this DataSource in production, ensure its environment-loading logic does not fall back to local DEV configuration, and execute reviewed, compiled migrations through a controlled deployment step.
 
 ## Access PostgreSQL
 
-### Development
+Development:
 
 ```bash
 docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db
 ```
 
-### Testing
+Testing:
 
 ```bash
 docker compose exec db_test psql -U postgres_test -d studio_scheduler_test_db
 ```
 
-## Verify persistence
+To inspect whether the temporary migration test table exists, run the following **inside `psql`**:
 
-Create a test table:
+```sql
+SELECT to_regclass('public.migration_test');
+```
+
+A `NULL` result means the table does not exist in the connected database.
+
+## Verify development data persistence
+
+In the **development** database only, create a temporary test table:
 
 ```sql
 CREATE TABLE persistence_test (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100) NOT NULL
 );
-```
 
-Insert a record:
-
-```sql
-INSERT INTO persistence_test (name)
-VALUES ('persistence test');
-```
-
-Verify the record:
-
-```sql
+INSERT INTO persistence_test (name) VALUES ('persistence test');
 SELECT * FROM persistence_test;
 ```
 
-Then restart the containers:
+Restart the containers:
 
 ```bash
 docker compose down
 docker compose up -d
 ```
 
-Check the data again:
+Verify the record remains:
 
 ```bash
 docker compose exec db psql -U postgres_dev -d studio_scheduler_dev_db -c "SELECT * FROM persistence_test;"
 ```
 
-If the record still exists, the development volume is working correctly.
+After verifying, remove the demonstration table from development if it is no longer needed.
 
-## Project commands
+## Quality checks
 
 ```bash
-pnpm run start:dev
-pnpm run build
-pnpm run lint
-pnpm run test
+pnpm build
+pnpm lint
+pnpm test
 ```
 
-The complete PostgreSQL integration testing setup will be implemented in a later ticket.
+End-to-end/integration test infrastructure with Jest and Supertest will be completed in a later ticket. The temporary reversible migration test is part of S0-03; the first business entity will be introduced in S0-04.
