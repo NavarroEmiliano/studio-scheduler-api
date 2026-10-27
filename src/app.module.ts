@@ -24,6 +24,7 @@ import { typeormSharedOptions } from './config/typeorm.shared.js';
         password: configService.getOrThrow<string>('database.password'),
         database: configService.getOrThrow<string>('database.name'),
         ...typeormSharedOptions,
+        autoLoadEntities: true,
       }),
       inject: [ConfigService],
     }),
