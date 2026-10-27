@@ -4,7 +4,7 @@ import { AppService } from './app.service.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import configuration from './config/configuration.js';
-import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
+import { typeormSharedOptions } from './config/typeorm.shared.js';
 
 @Module({
   imports: [
@@ -23,10 +23,7 @@ import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
         username: configService.getOrThrow<string>('database.username'),
         password: configService.getOrThrow<string>('database.password'),
         database: configService.getOrThrow<string>('database.name'),
-        synchronize: false,
-        migrationsRun: false,
-        autoLoadEntities: true,
-        namingStrategy: new SnakeNamingStrategy(),
+        ...typeormSharedOptions,
       }),
       inject: [ConfigService],
     }),
