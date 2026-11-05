@@ -62,9 +62,9 @@ DB_PASSWORD=change_me
 DB_NAME=studio_scheduler_test_db
 ```
 
-`POSTGRES_*` variables initialize the Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. Each database's `POSTGRES_PASSWORD` and `DB_PASSWORD` must match. `NODE_ENV=test` is set by the test command, rather than inside `.env.test`.
+`POSTGRES_*` variables initialize the Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. Each database's `POSTGRES_PASSWORD` and `DB_PASSWORD` must match.
 
-Environment variables that already exist in the shell can take precedence over those loaded from an `.env` file. **Check the effective host, port, and database name before running any migration.**
+`NODE_ENV` must explicitly be `development`, `test`, or `production`. Development reads its database connection from `.env`, test reads it from `.env.test`, and production reads it only from the process environment. Local database variables are intentionally read from the selected file so inherited shell variables cannot mix DEV and TEST settings. The test scripts force `NODE_ENV=test`; migration commands require selecting the environment as shown below.
 
 ## Local PostgreSQL
 
@@ -156,7 +156,7 @@ NODE_ENV=test pnpm migration:show
 
 For PowerShell, use `$env:NODE_ENV = 'test'` before running the command (and reset it when finished).
 
-**Safety:** Before `migration:run` or `migration:revert`, verify the selected database. TEST must target `localhost:5433` / `studio_scheduler_test_db`, and DEV must target `localhost:5432` / `studio_scheduler_dev_db`. Do not run a destructive command based on `NODE_ENV` alone without verifying the effective connection configuration.
+**Safety:** Before `migration:run` or `migration:revert`, verify the selected database. TEST must target `localhost:5433` / `studio_scheduler_test_db`, and DEV must target `localhost:5432` / `studio_scheduler_dev_db`. Configuration fails if both local files identify the same host, port, and database.
 
 ### Apply migrations to a fresh database
 
@@ -172,7 +172,7 @@ Re-running `migration:run` does not reapply migrations already recorded in the s
 
 A migration's `up()` applies a schema change; `down()` reverses it. Use `migration:revert` only when rollback is safe for the data involved. Migrations are executed explicitly, not on application startup.
 
-**Deployment note:** production and staging should obtain credentials from the deployment environment or a secrets manager, not local `.env` files. Before using this DataSource in production, ensure its environment-loading logic does not fall back to local DEV configuration, and execute reviewed, compiled migrations through a controlled deployment step.
+**Deployment note:** production must obtain credentials from the deployment environment or a secrets manager; local `.env` files are not read when `NODE_ENV=production`. Execute reviewed, compiled migrations through a controlled deployment step.
 
 ## Access PostgreSQL
 
