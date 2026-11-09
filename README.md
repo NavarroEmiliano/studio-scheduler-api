@@ -19,15 +19,16 @@ pnpm install
 Copy the environment templates and replace `change_me` with your own local passwords:
 
 ```bash
-cp .env.example .env
+cp .env.development.example .env.development
 cp .env.test.example .env.test
+cp .env.example .env
 ```
 
-The example files are committed to Git; `.env` and `.env.test` must **not** be committed.
+The example files are committed to Git; `.env.development`, `.env.test`, and `.env` must **not** be committed.
 
 ## Environment variables
 
-### Development — `.env`
+### Development — `.env.development`
 
 ```dotenv
 NODE_ENV=development
@@ -49,6 +50,8 @@ DB_NAME=studio_scheduler_dev_db
 ### Testing — `.env.test`
 
 ```dotenv
+NODE_ENV=test
+
 # PostgreSQL container initialization (Docker Compose)
 POSTGRES_USER=postgres_test
 POSTGRES_PASSWORD=change_me
@@ -62,24 +65,37 @@ DB_PASSWORD=change_me
 DB_NAME=studio_scheduler_test_db
 ```
 
-`POSTGRES_*` variables initialize the Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. Each database's `POSTGRES_PASSWORD` and `DB_PASSWORD` must match.
+### Production — `.env`
 
-`NODE_ENV` must explicitly be `development`, `test`, or `production`. Development reads its database connection from `.env`, test reads it from `.env.test`, and production reads it only from the process environment. Local database variables are intentionally read from the selected file so inherited shell variables cannot mix DEV and TEST settings. The test scripts force `NODE_ENV=test`; migration commands require selecting the environment as shown below.
+```dotenv
+NODE_ENV=production
+PORT=3000
+
+DB_HOST=production_host
+DB_PORT=5432
+DB_USER=production_user
+DB_PASSWORD=change_me
+DB_NAME=studio_scheduler_prod_db
+```
+
+`POSTGRES_*` variables initialize the Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. Each database's `POSTGRES_PASSWORD` and `DB_PASSWORD` must match. The TypeORM configuration loads `.env.development` in development, `.env.test` in test, and `.env` in production.
 
 ## Local PostgreSQL
 
 Two independent PostgreSQL services are defined in Docker Compose:
 
-| Environment | Service | Host port | Database | Persistence |
-| --- | --- | ---: | --- | --- |
-| Development | `db` | `5432` | `studio_scheduler_dev_db` | Docker volume |
-| Testing | `db_test` | `5433` | `studio_scheduler_test_db` | No persistent volume |
+| Environment | Service   | Host port | Database                   | Persistence          |
+| ----------- | --------- | --------: | -------------------------- | -------------------- |
+| Development | `db`      |    `5432` | `studio_scheduler_dev_db`  | Docker volume        |
+| Testing     | `db_test` |    `5433` | `studio_scheduler_test_db` | No persistent volume |
 
-Start both databases:
+Start the development database:
 
 ```bash
 docker compose up -d
 ```
+
+The test database belongs to the `test` Compose profile. The `pretest` and `posttest` scripts start and remove it when running `pnpm test`. It is not started by the regular `docker compose up -d` command.
 
 Check container health:
 
@@ -87,13 +103,12 @@ Check container health:
 docker compose ps
 ```
 
-Both services should report `healthy` once initialized.
+The development service should report `healthy` once initialized.
 
 View logs:
 
 ```bash
 docker compose logs -f db
-docker compose logs -f db_test
 ```
 
 Restart development PostgreSQL:
@@ -102,13 +117,20 @@ Restart development PostgreSQL:
 docker compose restart db
 ```
 
-Stop both containers:
+Stop the development container:
 
 ```bash
 docker compose down
 ```
 
 `docker compose down` preserves the development database's named volume. **Warning:** `docker compose down -v` removes Compose-managed volumes, including persisted database data.
+
+To work with the test database manually (for example, while checking migrations), start and remove it explicitly:
+
+```bash
+docker compose --profile test up -d --wait db_test
+docker compose --profile test rm --stop --force db_test
+```
 
 ## Run the backend
 
@@ -120,51 +142,52 @@ pnpm start:dev
 
 By default, the API listens at `http://localhost:3000`.
 
-The application reads `.env` in development. Its TypeORM integration uses `ConfigModule`/`ConfigService` with `synchronize: false` and `migrationsRun: false`: schema changes are **not applied automatically** when the API starts.
+The application reads `.env.development` in development. Nest and the TypeORM CLI share the configuration from `src/config/typeorm.config.ts`. It uses `synchronize: false`, so schema changes are **not applied automatically** when the API starts.
 
 ## TypeORM migrations
 
-Migration files are versioned in `src/migrations/`. TypeScript compilation produces JavaScript files in `dist/migrations/`. The TypeORM CLI uses the compiled DataSource at `dist/config/data-source.js` (`-d` selects the DataSource, **not** the migrations directory).
+Migration files are versioned in `src/migrations/`. TypeScript compilation produces JavaScript files in `dist/migrations/`. The TypeORM CLI uses the compiled DataSource at `dist/config/typeorm.config.js` (`-d` selects the DataSource, **not** the migrations directory).
 
 The same migration files apply to development, testing, staging, and production databases; each database maintains its own migration history.
 
 ### Commands
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm migration:create` | Create a blank migration (`src/migrations/SchemaUpdate` with a timestamp) |
-| `pnpm migration:generate` | Generate a migration from entity/schema differences |
-| `pnpm migration:show` | List applied (`[X]`) and pending (`[ ]`) migrations |
-| `pnpm migration:run` | Apply pending migrations |
-| `pnpm migration:revert` | Revert the most recently applied migration |
+| Command                                   | Purpose                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm migration:create`                   | Create a blank migration (`src/migrations/SchemaUpdate` with a timestamp) |
+| `pnpm migration:generate`                 | Generate a migration using the development database                       |
+| `pnpm migration:show:{dev\|test\|prod}`   | List applied (`[X]`) and pending (`[ ]`) migrations                       |
+| `pnpm migration:run:{dev\|test\|prod}`    | Apply pending migrations                                                  |
+| `pnpm migration:revert:{dev\|test\|prod}` | Revert the most recently applied migration                                |
 
-The current `show`, `generate`, `run`, and `revert` scripts run `pnpm build` before invoking TypeORM with `-d ./dist/config/data-source.js`. `migration:create` does not need the DataSource or a database connection.
+The environment-specific scripts build the project and invoke TypeORM with `-d ./dist/config/typeorm.config.js`. `dev` loads `.env.development`, `test` loads `.env.test`, and `prod` loads `.env`. `migration:create` does not need the DataSource or a database connection.
 
-`migration:generate` needs entities registered in the DataSource. If there are no entity/schema differences, it may generate no file. Use `migration:create` to author a migration manually.
+`migration:generate` compares the entities with the development database. If there are no schema differences, it may generate no file. Use `migration:create` to author a migration manually.
 
-### Select development or test
+### Select an environment
 
-These examples use **Git Bash**, which supports inline environment variables:
+The environment is part of each command, so the syntax is the same in PowerShell, Git Bash, and other terminals:
 
 ```bash
 # Development
-NODE_ENV=development pnpm migration:show
+pnpm migration:show:dev
 
 # Test
-NODE_ENV=test pnpm migration:show
+pnpm migration:show:test
+
+# Production
+pnpm migration:show:prod
 ```
 
-For PowerShell, use `$env:NODE_ENV = 'test'` before running the command (and reset it when finished).
-
-**Safety:** Before `migration:run` or `migration:revert`, verify the selected database. TEST must target `localhost:5433` / `studio_scheduler_test_db`, and DEV must target `localhost:5432` / `studio_scheduler_dev_db`. Configuration fails if both local files identify the same host, port, and database.
+Before `migration:run` or `migration:revert`, verify that the selected environment points to the correct database.
 
 ### Apply migrations to a fresh database
 
-1. Start PostgreSQL with `docker compose up -d`.
+1. Start development PostgreSQL with `docker compose up -d`, or test PostgreSQL with `docker compose --profile test up -d --wait db_test`.
 2. Choose the intended environment and verify its connection settings.
-3. Run `NODE_ENV=test pnpm migration:show` to inspect pending migrations (substitute `development` as needed).
-4. Run `NODE_ENV=test pnpm migration:run` to apply pending migrations.
-5. Run `NODE_ENV=test pnpm migration:show` again to verify the result.
+3. Run `pnpm migration:show:test` to inspect pending migrations (use the `:dev` or `:prod` suffix for another environment).
+4. Run `pnpm migration:run:test` to apply pending migrations.
+5. Run `pnpm migration:show:test` again to verify the result.
 
 Re-running `migration:run` does not reapply migrations already recorded in the selected database's migration history.
 
@@ -172,7 +195,7 @@ Re-running `migration:run` does not reapply migrations already recorded in the s
 
 A migration's `up()` applies a schema change; `down()` reverses it. Use `migration:revert` only when rollback is safe for the data involved. Migrations are executed explicitly, not on application startup.
 
-**Deployment note:** production must obtain credentials from the deployment environment or a secrets manager; local `.env` files are not read when `NODE_ENV=production`. Execute reviewed, compiled migrations through a controlled deployment step.
+**Deployment note:** keep `.env` outside Git and use the deployment platform's secret management when the project is deployed.
 
 ## Access PostgreSQL
 
