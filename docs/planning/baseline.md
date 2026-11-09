@@ -13,7 +13,7 @@ La línea base registra qué existe, qué versiones forman una combinación comp
 | Área | Repositorio / ubicación | Estado relevado | Decisión |
 | --- | --- | --- | --- |
 | Frontend | `studio-scheduler-web` / `NavarroEmiliano/studio-scheduler-web` | Repositorio Git independiente. Next.js App Router, React, TypeScript, Tailwind CSS y pnpm. La UI conserva todavía el contenido inicial de `create-next-app`. HEAD relevado: `aaa33ad43662d3df05bd0017f5e649e465b709f5`. | Reutilizar la estructura y configuración existentes; evolucionar la UI por tickets, sin recrear el repositorio. |
-| Backend | `studio-scheduler-api` / `NavarroEmiliano/studio-scheduler-api` | Repositorio Git independiente. NestJS ESM, TypeORM, PostgreSQL, migraciones, módulos de usuarios/credenciales/autenticación y pruebas Jest. HEAD relevado: `652c7fc921b779df24ad55748a4b84183322ff39`. Al relevarlo había cambios locales de autenticación aún no confirmados. | Reutilizar módulos, configuración, migraciones y pruebas; mantener `synchronize: false` y no interferir con el trabajo local en curso. |
+| Backend | `studio-scheduler-api` / `NavarroEmiliano/studio-scheduler-api` | Repositorio Git independiente. NestJS ESM, TypeORM, PostgreSQL, migraciones, módulos de usuarios/credenciales y pruebas Jest. HEAD relevado: `652c7fc921b779df24ad55748a4b84183322ff39`. | Reutilizar módulos, configuración, migraciones y pruebas; mantener `synchronize: false`. |
 | Worker | No existe un repositorio, paquete o proceso worker. | No implementado. | No crearlo en BASE-01; definirlo sólo cuando una necesidad funcional lo requiera. |
 | Infraestructura | `studio-scheduler-api/compose.yml` y plantillas `.env*.example`. | PostgreSQL de desarrollo persistente y PostgreSQL de pruebas efímero mediante perfiles de Docker Compose. No hay repositorio de infraestructura ni despliegue productivo versionado. | Reutilizar Compose para desarrollo/pruebas; tratar despliegue, secretos y observabilidad en tareas posteriores. |
 
@@ -25,17 +25,17 @@ Las versiones “actuales” son las resueltas por los lockfiles y paquetes inst
 
 | Componente | Estado actual | Versión elegida | Compatibilidad y decisión |
 | --- | --- | --- | --- |
-| Node.js | `24.15.0` en el entorno relevado; ninguno de los repositorios lo fija en un archivo de runtime. | `24.15.0` | Compatible: Next 16 exige `>=20.9.0`; Nest 12 puede ejecutarse desde Node 20.19 y sus schematics admiten la línea 24 desde 24.15; TypeORM 1.1.2 exige `^20.19.0`, `^22.13.0` o `>=24.11.0`. Usar la misma versión en desarrollo, CI y producción. |
+| Node.js | `24.15.0` en el entorno relevado; ninguno de los repositorios lo fija en un archivo de runtime. | `24.15.0` | Compatible: Next 16 exige `>=20.9.0`, Nest 11 admite Node 20 o superior y TypeORM 1.1.2 exige `^20.19.0`, `^22.13.0` o `>=24.11.0`. Usar la misma versión en desarrollo, CI y producción. |
 | pnpm | Frontend declara `pnpm@12.8.1`; backend no declara package manager. El ejecutable local relevado informa `12.15.0`. Ambos lockfiles usan formato `9.0`. | `12.8.1` | Adoptar el pin ya versionado por frontend también en backend en una tarea de configuración. Hasta entonces, instalar con lockfile congelado y no regenerarlo con otra versión sin revisar el diff. |
 | Next.js | `16.4.2`, exacto en `package.json` y lockfile. | `16.4.2` | Compatible con Node 24.15.0, React 19.3.0 y TypeScript 5.9.3. Reutilizar sin migración. |
 | React / React DOM | `19.3.0`, exacto en frontend. | `19.3.0` | Está dentro del peer range de Next 16.4.2 (`^18.2.0` o `^19.0.0`). Reutilizar. |
-| NestJS runtime | El HEAD relevado declara Nest 11; la copia de trabajo en migración resuelve `@nestjs/common`, `core` y `platform-express` en `12.3.3`. | `12.3.3` | Compatible con Node 24.15.0 y con los adaptadores Nest del mismo major. Completar la migración en su rama funcional, mantener todos los paquetes `@nestjs/*` compatibles con major 12 y luego convertir los rangos a versiones exactas. BASE-01 no incorpora esa migración. |
-| Integración Nest / TypeORM | `@nestjs/typeorm` `12.0.2`, resuelto desde `^12.0.0`. | `12.0.2` | Acepta Nest 10/11/12 y TypeORM `^0.3.0` o `^1.0.0-dev`; la combinación actual satisface esos peers. Reutilizar. |
+| NestJS runtime | `@nestjs/common`, `core` y `platform-express` resueltos en `11.2.8`; el manifiesto permite `^11.0.1`. | `11.2.8` | Compatible con Node 24.15.0 y con los adaptadores Nest del mismo major. Reutilizar Nest 11 y convertir los rangos a versiones exactas en una tarea de fijación de manifiestos. Nest 12 no forma parte de esta línea base. |
+| Integración Nest / TypeORM | `@nestjs/typeorm` `12.0.2`, resuelto desde `^12.0.2`. | `12.0.2` | Acepta Nest 10/11/12 y TypeORM `^0.3.0` o `^1.0.0-dev`; la combinación actual satisface esos peers. Reutilizar. |
 | TypeORM | `1.1.2`, resuelto desde `^1.1.2`. | `1.1.2` | Compatible con Node 24.15.0 y `pg` 8.23.1. Conservar la configuración centralizada, migraciones explícitas y `synchronize: false`. Convertir el rango del manifiesto a exacto antes de una futura regeneración del lockfile. |
 | Driver PostgreSQL (`pg`) | `8.23.1`, resuelto desde `^8.23.1`. | `8.23.1` | TypeORM 1.1.2 admite `pg ^8.5.1`; la versión actual es compatible. Reutilizar y fijar el manifiesto en una tarea de configuración. |
 | PostgreSQL servidor | Compose usa la etiqueta flotante `postgres:18`; por eso el patch efectivo depende de la fecha del pull. | `18.6` | PostgreSQL 18 está soportado y TypeORM usa el driver `postgres`. Cambiar Compose a `postgres:18.6` antes de recrear ambientes compartidos; revisar las notas de migración y respaldar datos antes de cambiar una instancia existente. |
 | TypeScript frontend | `5.9.3`, resuelto desde `^5`. | `5.9.3` | Next 16 requiere TypeScript 5.1 o superior. Compatible; fijar el manifiesto cuando se normalicen los pins. |
-| TypeScript backend | El HEAD relevado declara `^5.7.3`; la copia de trabajo que migra a Nest 12 resuelve `6.0.3`. | `6.0.3` | Es la línea requerida por Nest 12 y está dentro de los peers de las herramientas de test/lint resueltas. Confirmarla junto con la migración de Nest y fijar el manifiesto cuando se normalicen los pins. |
+| TypeScript backend | `5.9.3`, resuelto desde `^5.7.3`. | `5.9.3` | Compatible con Nest 11 y con las herramientas de build, test y lint resueltas. Reutilizar y fijar el manifiesto cuando se normalicen los pins. |
 
 ## Dependencias aprovechables y migraciones pendientes
 
@@ -79,7 +79,7 @@ Estas brechas no invalidan la combinación instalada: son riesgos de deriva al r
 ## Referencias
 
 - [Next.js 16: requisitos de Node.js y TypeScript](https://nextjs.org/docs/app/guides/upgrading/version-16)
-- [NestJS 12: guía de migración y requisitos de Node.js](https://docs.nestjs.com/migration-guide)
+- [Documentación oficial de NestJS](https://docs.nestjs.com/)
 - [TypeORM: driver PostgreSQL](https://typeorm.io/docs/drivers/postgres/)
 - [PostgreSQL 18: documentación y versiones soportadas](https://www.postgresql.org/docs/18/)
-- Metadatos locales de `next@16.4.2`, `@nestjs/core@12.3.3`, `@nestjs/typeorm@12.0.2`, `typeorm@1.1.2` y `pg@8.23.1` (`engines` y `peerDependencies`).
+- Metadatos locales de `next@16.4.2`, `@nestjs/core@11.2.8`, `@nestjs/typeorm@12.0.2`, `typeorm@1.1.2` y `pg@8.23.1` (`engines` y `peerDependencies`).
