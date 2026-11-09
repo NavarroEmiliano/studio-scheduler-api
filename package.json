@@ -13,7 +13,8 @@
     "start:dev": "cross-env NODE_ENV=development nest start --watch",
     "start:debug": "cross-env NODE_ENV=development nest start --debug --watch",
     "start:prod": "cross-env NODE_ENV=production node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\"",
+    "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test:db:up": "docker compose --profile test up -d --wait db_test",
     "test:db:down": "docker compose --profile test rm --stop --force db_test",
     "pretest": "pnpm test:db:up",
@@ -21,6 +22,7 @@
     "posttest": "pnpm test:db:down",
     "test:watch": "pnpm test --watch",
     "test:cov": "pnpm test --coverage",
+    "typecheck": "tsc --noEmit",
     "pretest:debug": "pnpm test:db:up",
     "test:debug": "cross-env NODE_ENV=test node --inspect-brk --experimental-vm-modules --input-type=module -e \"await import('./node_modules/jest/bin/jest.js')\" -- --runInBand",
     "posttest:debug": "pnpm test:db:down",
@@ -102,5 +104,13 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "packageManager": "pnpm@12.8.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "22.15.0",
+      "onFail": "download"
+    }
   }
 }
