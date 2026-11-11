@@ -18,30 +18,32 @@
     "test:db:up": "docker compose --profile test up -d --wait db_test",
     "test:db:down": "docker compose --profile test rm --stop --force db_test",
     "test:unit": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:integration": "cross-env NODE_ENV=test node --experimental-vm-modules --input-type=module -e \"import { execSync } from 'child_process'; execSync('docker compose --profile test up -d --wait db_test', { stdio: 'inherit' }); try { await import('./node_modules/jest/bin/jest.js'); } finally { execSync('docker compose --profile test rm --stop --force db_test', { stdio: 'inherit' }); }\" --",
-    "test:e2e": "cross-env NODE_ENV=test node --experimental-vm-modules --input-type=module -e \"import { execSync } from 'child_process'; execSync('docker compose --profile test up -d --wait db_test', { stdio: 'inherit' }); try { await import('./node_modules/jest/bin/jest.js'); } finally { execSync('docker compose --profile test rm --stop --force db_test', { stdio: 'inherit' }); }\" -- --config ./test/jest-e2e.json",
+    "test:integration": "cross-env NODE_ENV=test node --experimental-vm-modules ./scripts/run-jest-with-test-db.mjs",
+    "test:e2e": "cross-env NODE_ENV=test node --experimental-vm-modules ./scripts/run-jest-with-test-db.mjs --config ./test/jest-e2e.json",
     "test:watch": "pnpm test:integration --watch",
     "test:cov": "pnpm test:integration --coverage",
-    "test:debug": "cross-env NODE_ENV=test node --inspect-brk --experimental-vm-modules --input-type=module -e \"import { execSync } from 'child_process'; execSync('docker compose --profile test up -d --wait db_test', { stdio: 'inherit' }); try { await import('./node_modules/jest/bin/jest.js'); } finally { execSync('docker compose --profile test rm --stop --force db_test', { stdio: 'inherit' }); }\" -- --runInBand",
+    "test:debug": "cross-env NODE_ENV=test JEST_DEBUG=true node ./scripts/run-jest-with-test-db.mjs --runInBand",
     "typecheck": "tsc --noEmit",
     "migration:create": "typeorm migration:create ./src/migrations/SchemaUpdate",
-    "migration:generate": "pnpm build && cross-env NODE_ENV=development typeorm migration:generate ./src/migrations/SchemaUpdate -d ./dist/config/typeorm.config.js",
-    "migration:show:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:show -d ./dist/config/typeorm.config.js",
-    "migration:show:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:show -d ./dist/config/typeorm.config.js",
-    "migration:show:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:show -d ./dist/config/typeorm.config.js",
-    "migration:run:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:run -d ./dist/config/typeorm.config.js",
-    "migration:run:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:run -d ./dist/config/typeorm.config.js",
-    "migration:run:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:run -d ./dist/config/typeorm.config.js",
-    "migration:revert:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:revert -d ./dist/config/typeorm.config.js",
-    "migration:revert:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:revert -d ./dist/config/typeorm.config.js",
-    "migration:revert:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:revert -d ./dist/config/typeorm.config.js"
+    "migration:generate": "pnpm build && cross-env NODE_ENV=development typeorm migration:generate ./src/migrations/SchemaUpdate -d ./dist/config/typeorm.datasource.js",
+    "migration:show:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:show -d ./dist/config/typeorm.datasource.js",
+    "migration:show:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:show -d ./dist/config/typeorm.datasource.js",
+    "migration:show:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:show -d ./dist/config/typeorm.datasource.js",
+    "migration:run:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:run -d ./dist/config/typeorm.datasource.js",
+    "migration:run:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:run -d ./dist/config/typeorm.datasource.js",
+    "migration:run:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:run -d ./dist/config/typeorm.datasource.js",
+    "migration:revert:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:revert -d ./dist/config/typeorm.datasource.js",
+    "migration:revert:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:revert -d ./dist/config/typeorm.datasource.js",
+    "migration:revert:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:revert -d ./dist/config/typeorm.datasource.js"
   },
   "dependencies": {
-    "@nestjs/authentication": "^0.1.4",
-    "@nestjs/common": "^11.0.1",
-    "@nestjs/core": "^11.0.1",
-    "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/common": "^12.0.0",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^12.0.0",
+    "@nestjs/platform-express": "^12.0.0",
     "@nestjs/typeorm": "^12.0.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "dotenv": "^18.0.9",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
@@ -51,12 +53,12 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
-    "@nestjs/cli": "^11.0.0",
-    "@nestjs/schematics": "^11.0.0",
-    "@nestjs/testing": "^11.0.1",
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/schematics": "^12.0.0",
+    "@nestjs/testing": "^12.0.0",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.6",
     "@types/supertest": "^7.0.0",
     "cross-env": "^10.1.0",
     "eslint": "^9.18.0",
@@ -71,8 +73,9 @@
     "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.7.3",
-    "typescript-eslint": "^8.20.0"
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.20.0",
+    "webpack": "5.112.0"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -106,7 +109,7 @@
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "22.15.0",
+      "version": "26.13.0",
       "onFail": "download"
     }
   }

@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres_data_dev:/var/lib/postgresql
     shm_size: 128mb
-    env_file: .env.development
+    env_file: .env
 
   db_test:
     image: postgres:18

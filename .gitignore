@@ -3,6 +3,7 @@
 /node_modules
 /build
 /tmp
+*.tsbuildinfo
 
 # Logs
 logs
@@ -15,7 +16,6 @@ lerna-debug.log*
 
 # dotenv environment variable files
 .env
-.env.development
 .env.test
 
 # temp directory

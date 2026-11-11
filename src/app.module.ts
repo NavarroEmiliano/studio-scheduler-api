@@ -1,13 +1,23 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { typeOrmConfig } from './config/typeorm.config.js';
-import { UsersModule } from './users/users.module.js';
+import { loadEnvironment } from './config/env.validation.js';
+import { createTypeOrmOptions } from './config/typeorm.config.js';
+
+const environment = loadEnvironment();
 
 @Module({
-  imports: [TypeOrmModule.forRoot(typeOrmConfig), UsersModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      ignoreEnvFile: true,
+      validate: () => environment,
+    }),
+    TypeOrmModule.forRoot(createTypeOrmOptions(environment)),
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
