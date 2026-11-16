@@ -30,10 +30,10 @@
     "migration:show:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:show -d ./dist/config/typeorm.datasource.js",
     "migration:show:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:show -d ./dist/config/typeorm.datasource.js",
     "migration:run:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:run -d ./dist/config/typeorm.datasource.js",
-    "migration:run:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:run -d ./dist/config/typeorm.datasource.js",
+    "migration:run:test": "pnpm build && cross-env NODE_ENV=test node ./scripts/guard-test-migration.mjs migration:run",
     "migration:run:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:run -d ./dist/config/typeorm.datasource.js",
     "migration:revert:dev": "pnpm build && cross-env NODE_ENV=development typeorm migration:revert -d ./dist/config/typeorm.datasource.js",
-    "migration:revert:test": "pnpm build && cross-env NODE_ENV=test typeorm migration:revert -d ./dist/config/typeorm.datasource.js",
+    "migration:revert:test": "pnpm build && cross-env NODE_ENV=test node ./scripts/guard-test-migration.mjs migration:revert",
     "migration:revert:prod": "pnpm build && cross-env NODE_ENV=production typeorm migration:revert -d ./dist/config/typeorm.datasource.js"
   },
   "dependencies": {
