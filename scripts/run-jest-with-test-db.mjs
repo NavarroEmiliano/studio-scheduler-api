@@ -1,9 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createConnection } from 'node:net';
 
-import { loadAndValidateTestDatabaseEnvironment } from '../src/config/test-database-target.ts';
-
-loadAndValidateTestDatabaseEnvironment(process.env);
+import { executeTestDatabaseRunner } from '../src/config/test-database-target.ts';
 
 const docker = process.platform === 'win32' ? 'docker.exe' : 'docker';
 
@@ -11,6 +9,25 @@ function runDocker(args) {
   execFileSync(docker, ['compose', '--profile', 'test', ...args], {
     stdio: 'inherit',
   });
+}
+
+function runJest() {
+  const nodeArgs = [
+    ...(process.env.JEST_DEBUG === 'true' ? ['--inspect-brk'] : []),
+    '--experimental-vm-modules',
+    './node_modules/jest/bin/jest.js',
+    ...process.argv.slice(2),
+  ];
+  const result = spawnSync(process.execPath, nodeArgs, {
+    stdio: 'inherit',
+    env: process.env,
+  });
+
+  if (result.error) {
+    throw result.error;
+  }
+
+  return result.status ?? 1;
 }
 
 async function waitForDatabase() {
@@ -39,26 +56,9 @@ async function waitForDatabase() {
   throw new Error(`Test database is not reachable at ${host}:${port}`);
 }
 
-try {
-  runDocker(['up', '-d', '--wait', 'db_test']);
-  await waitForDatabase();
-
-  const nodeArgs = [
-    ...(process.env.JEST_DEBUG === 'true' ? ['--inspect-brk'] : []),
-    '--experimental-vm-modules',
-    './node_modules/jest/bin/jest.js',
-    ...process.argv.slice(2),
-  ];
-  const result = spawnSync(process.execPath, nodeArgs, {
-    stdio: 'inherit',
-    env: process.env,
-  });
-
-  if (result.error) {
-    throw result.error;
-  }
-
-  process.exitCode = result.status ?? 1;
-} finally {
-  runDocker(['rm', '--stop', '--force', 'db_test']);
-}
+process.exitCode = await executeTestDatabaseRunner(process.env, {
+  startDatabase: () => runDocker(['up', '-d', '--wait', 'db_test']),
+  waitForDatabase,
+  runJest,
+  stopDatabase: () => runDocker(['rm', '--stop', '--force', 'db_test']),
+});
