@@ -59,3 +59,26 @@ export function loadAndValidateTestDatabaseEnvironment(
     schema: environment.DB_SCHEMA ?? 'public',
   });
 }
+
+export interface TestDatabaseRunnerDependencies {
+  startDatabase: () => void;
+  waitForDatabase: () => Promise<void>;
+  runJest: () => number;
+  stopDatabase: () => void;
+}
+
+export async function executeTestDatabaseRunner(
+  environment: NodeJS.ProcessEnv,
+  dependencies: TestDatabaseRunnerDependencies,
+  envFilePath = '.env.test',
+): Promise<number> {
+  loadAndValidateTestDatabaseEnvironment(environment, envFilePath);
+
+  try {
+    dependencies.startDatabase();
+    await dependencies.waitForDatabase();
+    return dependencies.runJest();
+  } finally {
+    dependencies.stopDatabase();
+  }
+}
