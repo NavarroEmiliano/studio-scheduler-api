@@ -1,20 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createConnection } from 'node:net';
-import dotenv from 'dotenv';
 
-import { assertExactTestDatabaseTarget } from '../src/config/test-database-target.ts';
+import { loadAndValidateTestDatabaseEnvironment } from '../src/config/test-database-target.ts';
+
+loadAndValidateTestDatabaseEnvironment(process.env);
 
 const docker = process.platform === 'win32' ? 'docker.exe' : 'docker';
-const requestedNodeEnvironment = process.env.NODE_ENV;
-
-dotenv.config({ path: '.env.test', override: true, quiet: true });
-
-assertExactTestDatabaseTarget(requestedNodeEnvironment, {
-  host: process.env.DB_HOST ?? '',
-  port: Number(process.env.DB_PORT),
-  database: process.env.DB_NAME ?? '',
-  schema: process.env.DB_SCHEMA ?? 'public',
-});
 
 function runDocker(args) {
   execFileSync(docker, ['compose', '--profile', 'test', ...args], {
