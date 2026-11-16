@@ -8,6 +8,7 @@ const validEnvironment = {
   DB_USER: 'postgres',
   DB_PASSWORD: 'secret-value',
   DB_NAME: 'studio_scheduler_dev_db',
+  DB_SCHEMA: 'public',
 };
 
 describe('environment validation', () => {
@@ -34,21 +35,42 @@ describe('environment validation', () => {
     expect(getEnvFilePath(Environment.Test)).toBe('.env.test');
   });
 
-  it('rejects a development database in the test environment', () => {
+  it.each([
+    ['host', { DB_HOST: 'localhost' }],
+    ['port', { DB_PORT: '5432' }],
+    ['database', { DB_NAME: 'studio_scheduler_test_db_copy' }],
+    ['schema', { DB_SCHEMA: 'test' }],
+  ])('rejects a mismatched test %s', (field, override) => {
     expect(() =>
-      validate({ ...validEnvironment, NODE_ENV: Environment.Test }),
-    ).toThrow('DB_NAME');
+      validate({
+        ...validEnvironment,
+        NODE_ENV: Environment.Test,
+        DB_HOST: '127.0.0.1',
+        DB_PORT: '5433',
+        DB_NAME: 'studio_scheduler_test_db',
+        ...override,
+      }),
+    ).toThrow(field);
   });
 
   it('accepts an isolated test database', () => {
     const environment = validate({
       ...validEnvironment,
       NODE_ENV: Environment.Test,
+      DB_HOST: '127.0.0.1',
       DB_PORT: '5433',
       DB_NAME: 'studio_scheduler_test_db',
     });
 
     expect(environment.DB_NAME).toBe('studio_scheduler_test_db');
+    expect(environment.DB_SCHEMA).toBe('public');
+  });
+
+  it('uses the effective public schema when DB_SCHEMA is omitted', () => {
+    const environment: Record<string, unknown> = { ...validEnvironment };
+    delete environment.DB_SCHEMA;
+
+    expect(validate(environment).DB_SCHEMA).toBe('public');
   });
 
   it('does not include secret values in validation errors', () => {

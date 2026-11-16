@@ -2,19 +2,19 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createConnection } from 'node:net';
 import dotenv from 'dotenv';
 
+import { assertExactTestDatabaseTarget } from '../src/config/test-database-target.ts';
+
 const docker = process.platform === 'win32' ? 'docker.exe' : 'docker';
+const requestedNodeEnvironment = process.env.NODE_ENV;
 
 dotenv.config({ path: '.env.test', override: true, quiet: true });
 
-if (process.env.NODE_ENV !== 'test') {
-  throw new Error('Integration tests require NODE_ENV=test');
-}
-
-if (!process.env.DB_NAME?.toLowerCase().includes('test')) {
-  throw new Error(
-    'DB_NAME must identify a test database before integration tests can run',
-  );
-}
+assertExactTestDatabaseTarget(requestedNodeEnvironment, {
+  host: process.env.DB_HOST ?? '',
+  port: Number(process.env.DB_PORT),
+  database: process.env.DB_NAME ?? '',
+  schema: process.env.DB_SCHEMA ?? 'public',
+});
 
 function runDocker(args) {
   execFileSync(docker, ['compose', '--profile', 'test', ...args], {

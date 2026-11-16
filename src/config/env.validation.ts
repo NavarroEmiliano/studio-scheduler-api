@@ -12,6 +12,8 @@ import {
   validateSync,
 } from 'class-validator';
 
+import { assertExactTestDatabaseTarget } from './test-database-target.js';
+
 export enum Environment {
   Development = 'development',
   Production = 'production',
@@ -47,6 +49,10 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DB_NAME!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_SCHEMA = 'public';
 }
 
 export function validate(
@@ -90,6 +96,17 @@ export function loadEnvironment(
       processEnv: fileEnvironment,
       quiet: true,
     });
+
+    const fileErrors = validateSync(
+      plainToInstance(EnvironmentVariables, fileEnvironment, {
+        enableImplicitConversion: true,
+      }),
+      { skipMissingProperties: true },
+    );
+    if (fileErrors.length > 0) {
+      const fields = fileErrors.map((e) => e.property).join(', ');
+      throw new Error(`Invalid .env file (${envFilePath}): ${fields}`);
+    }
   }
 
   const config =
@@ -101,12 +118,12 @@ export function loadEnvironment(
 }
 
 function assertTestEnvironmentIsSafe(config: EnvironmentVariables): void {
-  if (
-    config.NODE_ENV === Environment.Test &&
-    !config.DB_NAME.toLowerCase().includes('test')
-  ) {
-    throw new Error(
-      'Invalid environment variable: DB_NAME must identify a test database when NODE_ENV=test',
-    );
+  if (config.NODE_ENV === Environment.Test) {
+    assertExactTestDatabaseTarget(config.NODE_ENV, {
+      host: config.DB_HOST,
+      port: config.DB_PORT,
+      database: config.DB_NAME,
+      schema: config.DB_SCHEMA,
+    });
   }
 }
