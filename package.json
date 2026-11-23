@@ -19,7 +19,7 @@
     "test:db:down": "docker compose --profile test rm --stop --force db_test",
     "test:unit": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
     "test:integration": "cross-env NODE_ENV=test node --experimental-vm-modules ./scripts/run-jest-with-test-db.mjs",
-    "test:e2e": "cross-env NODE_ENV=test node --experimental-vm-modules ./scripts/run-jest-with-test-db.mjs --config ./test/jest-e2e.json",
+    "test:e2e": "cross-env NODE_ENV=test NODE_OPTIONS=--disable-warning=ExperimentalWarning node --experimental-vm-modules ./scripts/run-jest-with-test-db.mjs --config ./test/jest-e2e.json",
     "test:watch": "pnpm test:integration --watch",
     "test:cov": "pnpm test:integration --coverage",
     "test:debug": "cross-env NODE_ENV=test JEST_DEBUG=true node ./scripts/run-jest-with-test-db.mjs --runInBand",

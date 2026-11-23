@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
+import { configureValidation } from '../src/config/validation.config.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<Server>;
@@ -13,6 +14,7 @@ describe('AppController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configureValidation(app);
     await app.init();
   });
 
