@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { DataSourceOptions } from 'typeorm';
 
 import type { EnvironmentVariables } from './env.validation.js';
+import { SnakeNamingStrategy } from 'typeorm-naming-strategy';
 
 export function createTypeOrmOptions(
   env: EnvironmentVariables,
@@ -17,5 +18,6 @@ export function createTypeOrmOptions(
     entities: [join(import.meta.dirname, '../**/*.entity{.ts,.js}')],
     migrations: [join(import.meta.dirname, '../migrations/*{.ts,.js}')],
     synchronize: false,
+    namingStrategy: new SnakeNamingStrategy(),
   };
 }
