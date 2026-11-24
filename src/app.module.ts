@@ -6,7 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { loadEnvironment } from './config/env.validation.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
-import { IdentityModule } from 'identity/identity.module.js';
+import { IdentityModule } from './identity/identity.module.js';
 
 const environment = loadEnvironment();
 
