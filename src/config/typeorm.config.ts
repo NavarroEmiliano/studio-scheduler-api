@@ -16,7 +16,7 @@ export function createTypeOrmOptions(
     database: env.DB_NAME,
     schema: env.DB_SCHEMA,
     entities: [join(import.meta.dirname, '../**/*.entity{.ts,.js}')],
-    migrations: [join(import.meta.dirname, '../migrations/*{.ts,.js}')],
+    migrations: [join(import.meta.dirname, '../db/migrations/*{.ts,.js}')],
     synchronize: false,
     namingStrategy: new SnakeNamingStrategy(),
   };
