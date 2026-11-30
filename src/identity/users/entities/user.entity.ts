@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { UserRole } from '../enums/user-role.enum.js';
 
-@Entity()
+@Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
