@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { PasswordHasher } from './password/password-hasher.service.js';
 
-@Module({})
+@Module({
+  providers: [PasswordHasher],
+})
 export class IdentityModule {}
