@@ -19,7 +19,7 @@ export class CreateUserService {
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);
 
     if (existingUser) {
-      throw new ConflictException('Email already in use');
+      throw new ConflictException('email already in use');
     }
 
     const passwordHash = await this.passwordHasher.hash(dto.password);
@@ -47,7 +47,7 @@ export class CreateUserService {
           'constraint' in dbError &&
           dbError.constraint === 'IDX_users_email_unique'
         ) {
-          throw new ConflictException('Email already in use');
+          throw new ConflictException('email already in use');
         }
       }
 
