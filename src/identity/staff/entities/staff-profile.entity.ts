@@ -23,7 +23,7 @@ export class StaffProfile {
     cascade: false,
   })
   @JoinColumn({ name: 'user_id', referencedColumnName: 'id' })
-  user!: string;
+  user!: User;
 
   @Column('varchar', { length: 100, nullable: false })
   firstName!: string;
