@@ -5,6 +5,7 @@ import { User } from './users/entities/user.entity.js';
 import { UserRepository } from './users/user.repository.js';
 import { CreateUserService } from './users/create-user.service.js';
 import { GetUserService } from './users/get-user.service.js';
+import { CreateStudentService } from './students/create-student.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User])],
@@ -13,6 +14,7 @@ import { GetUserService } from './users/get-user.service.js';
     UserRepository,
     CreateUserService,
     GetUserService,
+    CreateStudentService,
   ],
 })
 export class IdentityModule {}
