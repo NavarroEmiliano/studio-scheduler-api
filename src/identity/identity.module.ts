@@ -18,5 +18,6 @@ import { CreateStaffService } from './staff/create-staff.service.js';
     CreateStudentService,
     CreateStaffService,
   ],
+  exports: [UserRepository, PasswordHasher],
 })
 export class IdentityModule {}
