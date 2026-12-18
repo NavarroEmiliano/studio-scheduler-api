@@ -8,6 +8,7 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   AccessTokenService,
 } from './access-token.service.js';
+import { LoginController } from './login.controller.js';
 
 @Module({
   imports: [
@@ -39,5 +40,6 @@ import {
   ],
   providers: [ValidateCredentialsService, AccessTokenService],
   exports: [AccessTokenService],
+  controllers: [LoginController],
 })
 export class AuthModule {}
