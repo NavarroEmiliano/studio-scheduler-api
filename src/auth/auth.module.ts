@@ -9,6 +9,7 @@ import {
   AccessTokenService,
 } from './access-token.service.js';
 import { LoginController } from './login.controller.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
 @Module({
   imports: [
@@ -38,7 +39,7 @@ import { LoginController } from './login.controller.js';
       },
     }),
   ],
-  providers: [ValidateCredentialsService, AccessTokenService],
+  providers: [ValidateCredentialsService, AccessTokenService, JwtAuthGuard],
   exports: [AccessTokenService],
   controllers: [LoginController],
 })
