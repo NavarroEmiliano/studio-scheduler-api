@@ -9,6 +9,9 @@ const validEnvironment = {
   DB_PASSWORD: 'secret-value',
   DB_NAME: 'studio_scheduler_dev_db',
   DB_SCHEMA: 'public',
+  JWT_ACCESS_SECRET: 'test-only-secret-not-for-production',
+  JWT_ISSUER: 'studio-scheduler-auth-test',
+  JWT_AUDIENCE: 'studio-scheduler-api-test',
 };
 
 describe('environment validation', () => {

@@ -53,6 +53,18 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DB_SCHEMA = 'public';
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_ACCESS_SECRET!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_ISSUER!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_AUDIENCE!: string;
 }
 
 export function validate(
