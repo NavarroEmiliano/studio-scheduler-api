@@ -7,9 +7,11 @@ import { CreateUserService } from './users/create-user.service.js';
 import { GetUserService } from './users/get-user.service.js';
 import { CreateStudentService } from './students/create-student.service.js';
 import { CreateStaffService } from './staff/create-staff.service.js';
+import { StudentProfile } from './students/entities/student-profile.entity.js';
+import { ListStudentsService } from './students/list-students.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User])],
+  imports: [TypeOrmModule.forFeature([User, StudentProfile])],
   providers: [
     PasswordHasher,
     UserRepository,
@@ -17,6 +19,7 @@ import { CreateStaffService } from './staff/create-staff.service.js';
     GetUserService,
     CreateStudentService,
     CreateStaffService,
+    ListStudentsService,
   ],
   exports: [
     UserRepository,
