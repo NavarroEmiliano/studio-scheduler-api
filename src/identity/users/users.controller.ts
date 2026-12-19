@@ -26,8 +26,8 @@ export class UsersController {
 
   @Post()
   @Roles(UserRole.ADMIN)
-  async create(@Body() createUserDto: CreateUserDto): Promise<UserResponse> {
-    const { id } = await this.createUserService.create(createUserDto);
+  async create(@Body() dto: CreateUserDto): Promise<UserResponse> {
+    const { id } = await this.createUserService.create(dto);
     return this.getUserService.getById(id);
   }
 
