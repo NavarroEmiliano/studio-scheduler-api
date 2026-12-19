@@ -7,6 +7,7 @@ import { StudentProfile } from './entities/student-profile.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { toUserResponse } from '../users/dto/user-response.dto.js';
 import { CreateUserDto } from '../users/dto/create-user.dto.js';
+import { StudentResponse } from './dto/student-response.dto.js';
 
 type CreateStudentInput = CreateStudentProfileDto &
   Pick<CreateUserDto, 'email' | 'password'>;
@@ -18,7 +19,7 @@ export class CreateStudentService {
     private readonly createUserService: CreateUserService,
   ) {}
 
-  async create(input: CreateStudentInput) {
+  async create(input: CreateStudentInput): Promise<StudentResponse> {
     return this.dataSource.transaction(async (manager) => {
       const { id: userId } = await this.createUserService.create(
         {
@@ -46,8 +47,8 @@ export class CreateStudentService {
           firstName: profile.firstName,
           lastName: profile.lastName,
           phone: profile.phone,
-          createdAt: profile.createdAt,
-          updatedAt: profile.updatedAt,
+          createdAt: profile.createdAt.toISOString(),
+          updatedAt: profile.updatedAt.toISOString(),
         },
       };
     });
