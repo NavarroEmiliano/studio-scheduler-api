@@ -7,6 +7,7 @@ import { UserRole } from '../users/enums/user-role.enum.js';
 import { StaffProfile } from './entities/staff-profile.entity.js';
 import { toUserResponse } from '../users/dto/user-response.dto.js';
 import { User } from '../users/entities/user.entity.js';
+import { StaffResponse } from './dto/staff-response.dto.js';
 
 type CreateStaffInput = CreateStaffProfileDto &
   Pick<CreateUserDto, 'email' | 'password'>;
@@ -18,7 +19,7 @@ export class CreateStaffService {
     private readonly createUserService: CreateUserService,
   ) {}
 
-  async create(input: CreateStaffInput) {
+  async create(input: CreateStaffInput): Promise<StaffResponse> {
     if (
       input.role !== UserRole.RECEPTION &&
       input.role !== UserRole.INSTRUCTOR
@@ -52,8 +53,8 @@ export class CreateStaffService {
           firstName: profile.firstName,
           lastName: profile.lastName,
           phone: profile.phone,
-          createdAt: profile.createdAt,
-          updatedAt: profile.updatedAt,
+          createdAt: profile.createdAt.toISOString(),
+          updatedAt: profile.updatedAt.toISOString(),
         },
       };
     });
