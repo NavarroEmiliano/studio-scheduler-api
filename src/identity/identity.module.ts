@@ -24,6 +24,7 @@ import { CreateStaffService } from './staff/create-staff.service.js';
     CreateUserService,
     GetUserService,
     CreateStudentService,
+    CreateStaffService,
   ],
 })
 export class IdentityModule {}
