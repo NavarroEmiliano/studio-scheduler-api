@@ -8,6 +8,7 @@ import { loadEnvironment } from './config/env.validation.js';
 import { createTypeOrmOptions } from './config/typeorm.config.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { IdentityHttpModule } from './identity/identity-http.module.js';
 
 const environment = loadEnvironment();
 
@@ -21,6 +22,7 @@ const environment = loadEnvironment();
     TypeOrmModule.forRoot(createTypeOrmOptions(environment)),
     IdentityModule,
     AuthModule,
+    IdentityHttpModule,
   ],
   controllers: [AppController],
   providers: [AppService],
