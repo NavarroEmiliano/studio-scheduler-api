@@ -10,6 +10,7 @@ import {
 } from './access-token.service.js';
 import { LoginController } from './login.controller.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { RolesGuard } from './guards/roles.guard.js';
 
 @Module({
   imports: [
@@ -39,7 +40,12 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
       },
     }),
   ],
-  providers: [ValidateCredentialsService, AccessTokenService, JwtAuthGuard],
+  providers: [
+    ValidateCredentialsService,
+    AccessTokenService,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
   exports: [AccessTokenService],
   controllers: [LoginController],
 })
