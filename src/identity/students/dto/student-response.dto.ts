@@ -12,3 +12,13 @@ export type StudentResponse = {
     updatedAt: string;
   };
 };
+
+export type ListStudentsResponse = {
+  items: StudentResponse[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
