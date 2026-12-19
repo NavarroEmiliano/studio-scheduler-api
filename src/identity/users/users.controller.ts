@@ -1,4 +1,12 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { CreateUserService } from './create-user.service.js';
 import { GetUserService } from './get-user.service.js';
@@ -20,6 +28,14 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   async create(@Body() createUserDto: CreateUserDto): Promise<UserResponse> {
     const { id } = await this.createUserService.create(createUserDto);
+    return this.getUserService.getById(id);
+  }
+
+  @Get(':id')
+  @Roles(UserRole.ADMIN)
+  async findOne(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ): Promise<UserResponse> {
     return this.getUserService.getById(id);
   }
 }
