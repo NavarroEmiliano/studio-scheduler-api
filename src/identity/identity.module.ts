@@ -31,6 +31,7 @@ import { UpdateStudentService } from './students/update-student.service.js';
     CreateStudentService,
     CreateStaffService,
     ListStudentsService,
+    UpdateStudentService,
   ],
 })
 export class IdentityModule {}
