@@ -14,8 +14,9 @@ export class UserRepository {
     return this.usersRepository.findOneBy({ id });
   }
 
-  findByEmail(email: string): Promise<User | null> {
-    return this.usersRepository.findOneBy({ email });
+  findByEmail(email: string, manager?: EntityManager): Promise<User | null> {
+    const repository = manager?.getRepository(User) ?? this.usersRepository;
+    return repository.findOneBy({ email });
   }
 
   findByEmailWithPasswordHash(email: string): Promise<User | null> {
