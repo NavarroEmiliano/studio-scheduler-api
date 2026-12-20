@@ -9,6 +9,7 @@ import { CreateStudentService } from './students/create-student.service.js';
 import { CreateStaffService } from './staff/create-staff.service.js';
 import { StudentProfile } from './students/entities/student-profile.entity.js';
 import { ListStudentsService } from './students/list-students.service.js';
+import { UpdateStudentService } from './students/update-student.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, StudentProfile])],
@@ -20,6 +21,7 @@ import { ListStudentsService } from './students/list-students.service.js';
     CreateStudentService,
     CreateStaffService,
     ListStudentsService,
+    UpdateStudentService,
   ],
   exports: [
     UserRepository,
