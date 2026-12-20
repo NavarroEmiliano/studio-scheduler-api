@@ -33,6 +33,7 @@ import { DeactivateUserService } from './users/deactivate-user.service.js';
     CreateStudentService,
     CreateStaffService,
     ListStudentsService,
+    DeactivateUserService,
   ],
 })
 export class IdentityModule {}
