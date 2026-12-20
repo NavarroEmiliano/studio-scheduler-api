@@ -47,6 +47,6 @@ import { RolesGuard } from './guards/roles.guard.js';
     RolesGuard,
   ],
   exports: [AccessTokenService],
-  controllers: [LoginController],
+  controllers: [LoginController, AuthModule],
 })
 export class AuthModule {}
