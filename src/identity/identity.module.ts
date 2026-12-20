@@ -28,6 +28,7 @@ import { ListStudentsService } from './students/list-students.service.js';
     GetUserService,
     CreateStudentService,
     CreateStaffService,
+    ListStudentsService,
   ],
 })
 export class IdentityModule {}
