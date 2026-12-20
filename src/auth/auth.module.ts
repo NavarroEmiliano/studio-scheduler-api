@@ -11,6 +11,7 @@ import {
 import { LoginController } from './login.controller.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
+import { MeController } from './me.controller.js';
 
 @Module({
   imports: [
@@ -47,6 +48,6 @@ import { RolesGuard } from './guards/roles.guard.js';
     RolesGuard,
   ],
   exports: [AccessTokenService],
-  controllers: [LoginController],
+  controllers: [LoginController, MeController],
 })
 export class AuthModule {}
