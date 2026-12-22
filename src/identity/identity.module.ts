@@ -35,6 +35,7 @@ import { BootstrapAdminService } from './users/bootstrap-admin.service.js';
     CreateStudentService,
     CreateStaffService,
     ListStudentsService,
+    UpdateStudentService,
     DeactivateUserService,
     BootstrapAdminService,
   ],
