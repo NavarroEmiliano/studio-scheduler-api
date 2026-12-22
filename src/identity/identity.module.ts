@@ -10,6 +10,8 @@ import { CreateStaffService } from './staff/create-staff.service.js';
 import { StudentProfile } from './students/entities/student-profile.entity.js';
 import { ListStudentsService } from './students/list-students.service.js';
 import { UpdateStudentService } from './students/update-student.service.js';
+import { DeactivateUserService } from './users/deactivate-user.service.js';
+import { BootstrapAdminService } from './users/bootstrap-admin.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User, StudentProfile])],
@@ -22,6 +24,8 @@ import { UpdateStudentService } from './students/update-student.service.js';
     CreateStaffService,
     ListStudentsService,
     UpdateStudentService,
+    DeactivateUserService,
+    BootstrapAdminService,
   ],
   exports: [
     UserRepository,
@@ -32,6 +36,8 @@ import { UpdateStudentService } from './students/update-student.service.js';
     CreateStaffService,
     ListStudentsService,
     UpdateStudentService,
+    DeactivateUserService,
+    BootstrapAdminService,
   ],
 })
 export class IdentityModule {}

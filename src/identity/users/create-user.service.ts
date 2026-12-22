@@ -16,7 +16,10 @@ export class CreateUserService {
     manager?: EntityManager,
   ): Promise<{ id: string }> {
     const normalizedEmail = dto.email.trim().toLowerCase();
-    const existingUser = await this.userRepository.findByEmail(normalizedEmail);
+    const existingUser = await this.userRepository.findByEmail(
+      normalizedEmail,
+      manager,
+    );
 
     if (existingUser) {
       throw new ConflictException('email already in use');
