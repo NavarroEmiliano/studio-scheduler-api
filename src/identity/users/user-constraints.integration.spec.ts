@@ -1,9 +1,8 @@
 import 'reflect-metadata';
-import { DataSource, type QueryRunner } from 'typeorm';
-import { loadEnvironment } from '../../config/env.validation.js';
-import { createTypeOrmOptions } from '../../config/typeorm.config.js';
+import type { QueryRunner } from 'typeorm';
+import { createTestDataSource } from '../../../test/helpers/test-data-source.js';
 
-const dataSource = new DataSource(createTypeOrmOptions(loadEnvironment()));
+const dataSource = createTestDataSource();
 
 interface TableExistsResult {
   table_name: string | null;
