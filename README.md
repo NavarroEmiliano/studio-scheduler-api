@@ -6,8 +6,8 @@ Built with **NestJS**, **TypeScript**, **TypeORM**, and **PostgreSQL**.
 
 ## Requirements
 
-- Node.js (project currently developed with Node.js 24)
-- pnpm
+- Node.js 26 (CI uses 26.13.0)
+- pnpm 12.8.1
 - Docker and Docker Compose
 
 ## Installation
@@ -16,56 +16,70 @@ Built with **NestJS**, **TypeScript**, **TypeORM**, and **PostgreSQL**.
 pnpm install
 ```
 
-Copy the environment templates and replace `change_me` with your own local passwords:
+Copy the environment templates, set your own local passwords, and configure a non-empty development JWT secret:
 
 ```bash
-cp .env.development.example .env.development
-cp .env.test.example .env.test
 cp .env.example .env
+cp .env.test.example .env.test
 ```
 
-The example files are committed to Git; `.env.development`, `.env.test`, and `.env` must **not** be committed.
+Only the example files are committed to Git. Do not commit `.env`, `.env.test`, or actual credentials.
 
 ## Environment variables
 
-### Development — `.env.development`
+### Development - `.env`
 
 ```dotenv
 NODE_ENV=development
 PORT=3000
 
-# PostgreSQL container initialization (Docker Compose)
+# PostgreSQL - Docker Compose
 POSTGRES_USER=postgres_dev
 POSTGRES_PASSWORD=change_me
 POSTGRES_DB=studio_scheduler_dev_db
 
-# TypeORM connection from the host machine
-DB_HOST=localhost
+# Database connection - NestJS / TypeORM
+DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_USER=postgres_dev
 DB_PASSWORD=change_me
 DB_NAME=studio_scheduler_dev_db
+
+JWT_ACCESS_SECRET=replace_with_development_secret
+JWT_ISSUER=studio-scheduler-auth-dev
+JWT_AUDIENCE=studio-scheduler-api-dev
 ```
 
-### Testing — `.env.test`
+### Testing - `.env.test`
 
 ```dotenv
 NODE_ENV=test
+PORT=3001
 
-# PostgreSQL container initialization (Docker Compose)
+# PostgreSQL - Docker Compose
 POSTGRES_USER=postgres_test
 POSTGRES_PASSWORD=change_me
 POSTGRES_DB=studio_scheduler_test_db
 
-# TypeORM connection from the host machine
-DB_HOST=localhost
+# Database connection - NestJS / TypeORM
+DB_HOST=127.0.0.1
 DB_PORT=5433
 DB_USER=postgres_test
 DB_PASSWORD=change_me
 DB_NAME=studio_scheduler_test_db
+DB_SCHEMA=public
+
+# JWT
+JWT_ACCESS_SECRET=test-only-secret-not-for-production
+JWT_ISSUER=studio-scheduler-auth-test
+JWT_AUDIENCE=studio-scheduler-api-test
 ```
 
-### Production — `.env`
+Tests require the isolated PostgreSQL target `127.0.0.1:5433/studio_scheduler_test_db/public`. The test database runner validates this target before starting Docker or executing Jest. Never use development or production credentials for tests.
+
+### Production - environment variables
+
+Set these variables through your deployment platform's environment and secret management. The application does not load an env file in production.
 
 ```dotenv
 NODE_ENV=production
@@ -74,11 +88,16 @@ PORT=3000
 DB_HOST=production_host
 DB_PORT=5432
 DB_USER=production_user
-DB_PASSWORD=change_me
+DB_PASSWORD=replace_with_production_password
 DB_NAME=studio_scheduler_prod_db
+DB_SCHEMA=public
+
+JWT_ACCESS_SECRET=replace_with_production_secret
+JWT_ISSUER=studio-scheduler-auth
+JWT_AUDIENCE=studio-scheduler-api
 ```
 
-`POSTGRES_*` variables initialize the Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. Each database's `POSTGRES_PASSWORD` and `DB_PASSWORD` must match. The TypeORM configuration loads `.env.development` in development, `.env.test` in test, and `.env` in production.
+`POSTGRES_*` variables initialize Docker containers. `DB_*` variables configure the NestJS/TypeORM connection. For local databases, container and application credentials must match. Development loads `.env`, testing loads `.env.test`, and production uses process environment variables. Use distinct JWT secrets for each environment.
 
 ## Local PostgreSQL
 
@@ -87,7 +106,7 @@ Two independent PostgreSQL services are defined in Docker Compose:
 | Environment | Service   | Host port | Database                   | Persistence          |
 | ----------- | --------- | --------: | -------------------------- | -------------------- |
 | Development | `db`      |    `5432` | `studio_scheduler_dev_db`  | Docker volume        |
-| Testing     | `db_test` |    `5433` | `studio_scheduler_test_db` | No persistent volume |
+| Testing     | `db_test` |    `5433` | `studio_scheduler_test_db` | Ephemeral volume     |
 
 Start the development database:
 
@@ -95,7 +114,7 @@ Start the development database:
 docker compose up -d
 ```
 
-The test database belongs to the `test` Compose profile. The `pretest` and `posttest` scripts start and remove it when running `pnpm test`. It is not started by the regular `docker compose up -d` command.
+The test database belongs to the `test` Compose profile, so a regular `docker compose up -d` does not start it. Integration and E2E commands validate the isolated test target, start PostgreSQL, run Jest, and remove the test container and its anonymous volume in cleanup. Unit tests do not start Docker.
 
 Check container health:
 
@@ -129,8 +148,12 @@ To work with the test database manually (for example, while checking migrations)
 
 ```bash
 docker compose --profile test up -d --wait db_test
-docker compose --profile test rm --stop --force db_test
+docker compose --profile test rm --stop --force --volumes db_test
 ```
+
+The equivalents are `pnpm test:db:up` and `pnpm test:db:down`. PostgreSQL creates an anonymous volume for the test database; the `--volumes` option removes it when the service is removed. Cleanup targets only `db_test`, preserving the named development volume. Production database storage must also be persistent.
+
+Previously detached volumes are not removed by this command. Inspect old volumes with `docker volume ls --filter dangling=true` before deciding which ones are safe to remove. Avoid a project-wide volume cleanup.
 
 ## Run the backend
 
@@ -142,11 +165,11 @@ pnpm start:dev
 
 By default, the API listens at `http://localhost:3000`.
 
-The application reads `.env.development` in development. Nest and the TypeORM CLI share the configuration from `src/config/typeorm.config.ts`. It uses `synchronize: false`, so schema changes are **not applied automatically** when the API starts.
+The application reads `.env` in development. Nest and the TypeORM CLI share the configuration from `src/config/typeorm.config.ts`. It uses `synchronize: false`, so schema changes are **not applied automatically** when the API starts.
 
 ## TypeORM migrations
 
-Migration files are versioned in `src/migrations/`. TypeScript compilation produces JavaScript files in `dist/migrations/`. The TypeORM CLI uses the compiled DataSource at `dist/config/typeorm.config.js` (`-d` selects the DataSource, **not** the migrations directory).
+Migration files are versioned in `src/db/migrations/`. TypeScript compilation produces JavaScript files in `dist/db/migrations/`. The TypeORM CLI uses the compiled DataSource at `dist/config/typeorm.datasource.js` (`-d` selects the DataSource, **not** the migrations directory).
 
 The same migration files apply to development, testing, staging, and production databases; each database maintains its own migration history.
 
@@ -154,13 +177,13 @@ The same migration files apply to development, testing, staging, and production 
 
 | Command                                   | Purpose                                                                   |
 | ----------------------------------------- | ------------------------------------------------------------------------- |
-| `pnpm migration:create`                   | Create a blank migration (`src/migrations/SchemaUpdate` with a timestamp) |
-| `pnpm migration:generate`                 | Generate a migration using the development database                       |
+| `pnpm migration:create <name>`             | Create a blank migration in `src/db/migrations/`                           |
+| `pnpm migration:generate <name>`           | Generate a migration using the development database                       |
 | `pnpm migration:show:{dev\|test\|prod}`   | List applied (`[X]`) and pending (`[ ]`) migrations                       |
 | `pnpm migration:run:{dev\|test\|prod}`    | Apply pending migrations                                                  |
 | `pnpm migration:revert:{dev\|test\|prod}` | Revert the most recently applied migration                                |
 
-The environment-specific scripts build the project and invoke TypeORM with `-d ./dist/config/typeorm.config.js`. `dev` loads `.env.development`, `test` loads `.env.test`, and `prod` loads `.env`. `migration:create` does not need the DataSource or a database connection.
+The environment-specific scripts build the project and use the compiled DataSource at `./dist/config/typeorm.datasource.js`. Development loads `.env`, testing loads `.env.test`, and production uses process environment variables. Test run/revert commands validate the database target. `migration:create` does not need the DataSource or a database connection.
 
 `migration:generate` compares the entities with the development database. If there are no schema differences, it may generate no file. Use `migration:create` to author a migration manually.
 
@@ -251,9 +274,22 @@ After verifying, remove the demonstration table from development if it is no lon
 ## Quality checks
 
 ```bash
+pnpm lint:check
+pnpm typecheck
 pnpm build
-pnpm lint
-pnpm test
+pnpm test:unit
+pnpm test:integration
+pnpm test:e2e
 ```
 
-End-to-end/integration test infrastructure with Jest and Supertest will be completed in a later ticket. The temporary reversible migration test is part of S0-03; the first business entity will be introduced in S0-04.
+- Unit tests do not require Docker.
+- Integration tests use real PostgreSQL and TypeORM. Database-dependent suites apply migrations as needed.
+- E2E tests use NestJS and Supertest with the isolated PostgreSQL test database.
+- Integration and E2E suites run serially. Do not run the two commands simultaneously against the shared test container.
+- The database runner starts the test service and removes its container and anonymous volume after execution, even if Jest fails.
+
+For example, run one integration suite with verbose output:
+
+```bash
+pnpm test:integration --runTestsByPath src/identity/students/student-profile-constraints.integration.spec.ts --verbose
+```

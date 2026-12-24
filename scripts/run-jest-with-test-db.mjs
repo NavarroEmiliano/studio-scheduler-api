@@ -60,5 +60,6 @@ process.exitCode = await executeTestDatabaseRunner(process.env, {
   startDatabase: () => runDocker(['up', '-d', '--wait', 'db_test']),
   waitForDatabase,
   runJest,
-  stopDatabase: () => runDocker(['rm', '--stop', '--force', 'db_test']),
+  stopDatabase: () =>
+    runDocker(['rm', '--stop', '--force', '--volumes', 'db_test']),
 });
