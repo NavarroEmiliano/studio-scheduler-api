@@ -65,7 +65,7 @@ describe('Student SQL constraints', () => {
     expect(table).toBeDefined();
   });
 
-  it('should contain exacly the seven expected columns', async () => {
+  it('should contain exactly the seven expected columns', async () => {
     const table = await queryRunner.getTable('student_profiles');
 
     const expectedColumns = [
@@ -482,6 +482,28 @@ describe('Student SQL constraints', () => {
       });
     },
   );
+
+  it('should reject a duplicate user_id', async () => {
+    const insertedUserId = await createDbUser(queryRunner);
+
+    await queryRunner.query(
+      `INSERT INTO student_profiles (user_id, first_name, last_name)
+       VALUES ($1, $2, $3)`,
+      [insertedUserId, 'firstName', 'lastName'],
+    );
+
+    await expect(
+      queryRunner.query(
+        `INSERT INTO student_profiles (user_id, first_name, last_name)
+         VALUES ($1, $2, $3)`,
+        [insertedUserId, 'another first name', 'another last name'],
+      ),
+    ).rejects.toMatchObject({
+      driverError: {
+        code: '23505',
+      },
+    });
+  });
 
   it('should reject deleting a referenced user and preserve both rows', async () => {
     const SAVEPOINT_NAME = 'sp_1';
