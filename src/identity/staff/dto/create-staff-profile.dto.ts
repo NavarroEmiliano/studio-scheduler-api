@@ -7,13 +7,20 @@ import {
   MaxLength,
 } from 'class-validator';
 import { UserRole } from '../../users/enums/user-role.enum.js';
+import { Transform } from 'class-transformer';
 
 export class CreateStaffProfileDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   firstName!: string;
 
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
